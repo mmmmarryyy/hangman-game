@@ -41,12 +41,14 @@ def main():
             print("\nСлово: " + get_masked_word(secret_word, guessed_letters))
             print("Использованные буквы: " + ", ".join(sorted(guessed_letters)))
             
-            # Ввод буквы
-            # TODO: обработать ввод буквы (используй get_user_guess)
+            inputLetter = get_user_guess(guessed_letters)
             
             # Проверка угадана ли буква
-            # TODO: добавить реализацию проверки буквы (используй get_user_guess)
-            
+            if inputLetter in secret_word:
+                guessed_letters.add(inputLetter)
+            else:
+                guessed_letters.add(inputLetter)
+                attempts_left -= 1            
             input("\nНажмите Enter чтобы продолжить...")
             
             # Проверка условий окончания игры
@@ -58,13 +60,13 @@ def main():
         if game_won:
             print("Поздравляем! Вы выиграли!")
             print(f"Загаданное слово: {secret_word}")
-            # score = TODO: получи с помощью функции счет (используй calculate_score)
-            # print(f"Ваш счет: {score}")
-            # TODO: обнови статистику (используй update_stats)
+            score = calculate_score(secret_word, 6-attempts_left)
+            print(f"Ваш счет: {score}")
+            update_stats(True, score)
         else:
             print("К сожалению, вы проиграли.")
             print(f"Загаданное слово: {secret_word}")
-            # TODO: обнови статистику (используй update_stats)
+            update_stats(False, 0)
             draw_gallows(0)
         
         show_stats()
@@ -83,52 +85,120 @@ def choose_random_word(word_list: List[str]) -> str:
 
 def get_masked_word(secret_word: str, guessed_letters: Set[str]) -> str:
     """Генерация замаскированного слова"""
-    # TODO: реализовать генерацию в зависимости от угаданных букв
+    masked_word = ''
+    for letter in secret_word:
+        if letter in guessed_letters:
+            masked_word += letter
+        else:
+            masked_word += '_'
+    return masked_word
 
 def draw_gallows(attempts_left: int):
     """Отрисовка виселицы в зависимости от количества оставшихся попыток"""
-    # TODO: реализовать отрисовку (нужно вызвать print)
-    # Подсказка:
-    # """
-        # --------
-        # |      |
-        # |      O
-        # |     \\|/
-        # |      |
-        # |     / \\
-        # -
-        # """
+    if attempts_left == 5:
+        print("""
+              |
+              |
+              |
+              |
+              |
+              -""")
+    if attempts_left == 4:
+        print("""
+              --------
+              |      |
+              |
+              |
+              |
+              |
+              -""")
+    if attempts_left == 3:
+        print("""
+              --------
+              |      |
+              |      O
+              |
+              |
+              |
+              -""")
+    if attempts_left == 2:
+        print("""
+              --------
+              |      |
+              |      O
+              |      |
+              |      |
+              |
+              -""")
+    if attempts_left == 1:
+        print("""
+              --------
+              |      |
+              |      O
+              |     \\|/
+              |      |
+              |
+              -""")
+    if attempts_left == 0:
+        print("""
+              --------
+              |      |
+              |      O
+              |     \\|/
+              |      |
+              |     / \\
+              -""")
     
 
 def get_user_guess(guessed_letters: Set[str]) -> str:
     """Ввод и валидация буквы от пользователя"""
-    # TODO: проверять, что пользователь ввел только одну букву, что он не вводил уже эту букву и тд
-    # Подсказка: не забывай про регистр
+    correct_input = False
+    while correct_input == False:
+        input_letter = input().upper()
+        if len(input_letter) != 1:
+            print("Введите одну букву")
+            continue
+        if not('А' <= input_letter <= 'Я' or input_letter == 'Ё'):
+            print("Введите русскую букву")
+            continue
+        if input_letter in guessed_letters:
+            print("Вы уже вводили эту букву, введите другую")
+            continue
+        correct_input = True
+    return input_letter
 
 def check_win(secret_word: str, guessed_letters: Set[str]) -> bool:
-    """Проверка, угадано ли все слово"""
-    # TODO: реализовать проверку
+    for letter in secret_word:
+        if letter not in guessed_letters:
+            return False
+    return True
 
 def calculate_score(secret_word: str, attempts_used: int) -> int:
     """Вычисление счета за игру"""
-    # TODO: необходимо, используя длину secret_word и количество попыток, посчитать счет
+    return len(secret_word)*10 + attempts_used *5
 
 def update_stats(won: bool, score: int):
     """Обновление статистики в памяти"""
     global stats
-    # TODO: необходимо обновить stats
+    stats["games_played"] += 1
+    if won:
+        stats["games_won"] += 1
+    stats["best_score"] = max(stats["best_score"], score)
+    stats["total_score"] += score
 
 def show_stats():
     """Отображение статистики"""
     global stats
-    # win_percentage = TODO: посчитай на основе имеющейся статистики процент выигрыша
-    # average_score = TODO: посчитай на основе имеющейся статистики средний счет
+    win_percentage = int(stats["games_won"]/stats["games_played"]*100)
+    
     
     print("\n=== Статистика ===")
-    # print(f"Всего игр: {TODO: количество игр}")
-    # print(f"Побед: {TODO: количество побед} ({win_percentage:.1f}%)")
-    # print(f"Лучший счет: {TODO: выведи лучший счет}")
-    # TODO: выведи средний счет, если была хотя бы одна победа
+    print(f"Всего игр: {stats['games_played']}")
+    print(f"Побед: {stats['games_won']} ({win_percentage:.1f}%)")
+    print(f"Лучший счет: {stats['best_score']}")
+    if stats["games_won"]!=0:
+        average_score = int(stats["total_score"]/stats["games_won"])
+        print(f"Средний счёт: {average_score}")
 
 if __name__ == "__main__":
     main()
