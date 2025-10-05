@@ -37,7 +37,8 @@ def main():
             # Отрисовка текущего состояния игры
             clear_console()
             print(f"Попыток осталось: {attempts_left}")
-            draw_gallows(attempts_left)
+            if attempts_left != MAX_ATTEMPTS:
+                draw_gallows(attempts_left)
             print("\nСлово: " + get_masked_word(secret_word, guessed_letters))
             print("Использованные буквы: " + ", ".join(sorted(guessed_letters)))
             
@@ -60,7 +61,7 @@ def main():
         if game_won:
             print("Поздравляем! Вы выиграли!")
             print(f"Загаданное слово: {secret_word}")
-            score = calculate_score(secret_word, 6-attempts_left)
+            score = calculate_score(secret_word, attempts_left)
             print(f"Ваш счет: {score}")
             update_stats(True, score)
         else:
@@ -173,9 +174,9 @@ def check_win(secret_word: str, guessed_letters: Set[str]) -> bool:
             return False
     return True
 
-def calculate_score(secret_word: str, attempts_used: int) -> int:
+def calculate_score(secret_word: str, attempts_left: int) -> int:
     """Вычисление счета за игру"""
-    return len(secret_word)*10 + attempts_used *5
+    return len(secret_word)*10 + attempts_left *5
 
 def update_stats(won: bool, score: int):
     """Обновление статистики в памяти"""
