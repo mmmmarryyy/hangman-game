@@ -42,10 +42,14 @@ def main():
             print("Использованные буквы: " + ", ".join(sorted(guessed_letters)))
             
             # Ввод буквы
-            # TODO: обработать ввод буквы (используй get_user_guess)
-            
-            # Проверка угадана ли буква
-            # TODO: добавить реализацию проверки буквы (используй get_user_guess)
+            guess = get_user_guess(guessed_letters)
+            guessed_letters.add(guess)
+
+            if guess in secret_word:
+                print("Отлично! Такая буква есть!")
+            else:
+                print("Нет такой буквы.")
+                attempts_left -= 1
             
             input("\nНажмите Enter чтобы продолжить...")
             
@@ -58,13 +62,13 @@ def main():
         if game_won:
             print("Поздравляем! Вы выиграли!")
             print(f"Загаданное слово: {secret_word}")
-            # score = TODO: получи с помощью функции счет (используй calculate_score)
-            # print(f"Ваш счет: {score}")
-            # TODO: обнови статистику (используй update_stats)
+            score = calculate_score(secret_word, MAX_ATTEMPTS - attempts_left)
+            print(f"Ваш счет: {score}")
+            update_stats(True, score)
         else:
             print("К сожалению, вы проиграли.")
             print(f"Загаданное слово: {secret_word}")
-            # TODO: обнови статистику (используй update_stats)
+            update_stats(False, 0)
             draw_gallows(0)
         
         show_stats()
@@ -83,52 +87,125 @@ def choose_random_word(word_list: List[str]) -> str:
 
 def get_masked_word(secret_word: str, guessed_letters: Set[str]) -> str:
     """Генерация замаскированного слова"""
-    # TODO: реализовать генерацию в зависимости от угаданных букв
+    return " ".join([ch if ch in guessed_letters else "_" for ch in secret_word])
 
 def draw_gallows(attempts_left: int):
     """Отрисовка виселицы в зависимости от количества оставшихся попыток"""
-    # TODO: реализовать отрисовку (нужно вызвать print)
-    # Подсказка:
-    # """
-        # --------
-        # |      |
-        # |      O
-        # |     \\|/
-        # |      |
-        # |     / \\
-        # -
-        # """
+    stages = [
+        """
+        --------
+        |      |
+        |      O
+        |     \\|/
+        |      |
+        |     / \\
+        -
+        """,
+        """
+        --------
+        |      |
+        |      O
+        |     \\|/
+        |      |
+        |     /
+        -
+        """,
+        """
+        --------
+        |      |
+        |      O
+        |     \\|/
+        |      |
+        |
+        -
+        """,
+        """
+        --------
+        |      |
+        |      O
+        |     \\|
+        |      |
+        |
+        -
+        """,
+        """
+        --------
+        |      |
+        |      O
+        |      |
+        |      |
+        |
+        -
+        """,
+        """
+        --------
+        |      |
+        |      O
+        |
+        |
+        |
+        -
+        """,
+        """
+        --------
+        |      |
+        |
+        |
+        |
+        |
+        -
+        """
+    ]
+    print(stages[MAX_ATTEMPTS - attempts_left])
+
+
     
 
 def get_user_guess(guessed_letters: Set[str]) -> str:
     """Ввод и валидация буквы от пользователя"""
-    # TODO: проверять, что пользователь ввел только одну букву, что он не вводил уже эту букву и тд
-    # Подсказка: не забывай про регистр
+    while True:
+        guess = input("Введите букву: ").strip().upper()
+        if len(guess) != 1 or not guess.isalpha():
+            print("Введите одну букву.")
+            continue
+        if guess in guessed_letters:
+            print("Вы уже называли эту букву.")
+            continue
+        return guess
 
 def check_win(secret_word: str, guessed_letters: Set[str]) -> bool:
     """Проверка, угадано ли все слово"""
-    # TODO: реализовать проверку
+    return all(ch in guessed_letters for ch in secret_word)
 
 def calculate_score(secret_word: str, attempts_used: int) -> int:
     """Вычисление счета за игру"""
-    # TODO: необходимо, используя длину secret_word и количество попыток, посчитать счет
+    base = len(secret_word) * 10
+    penalty = attempts_used * 5
+    return max(0, base - penalty)
 
 def update_stats(won: bool, score: int):
     """Обновление статистики в памяти"""
     global stats
-    # TODO: необходимо обновить stats
+    stats["games_played"] += 1
+    if won:
+        stats["games_won"] += 1
+        stats["total_score"] += score
+        stats["best_score"] = max(stats["best_score"], score)
 
 def show_stats():
     """Отображение статистики"""
     global stats
-    # win_percentage = TODO: посчитай на основе имеющейся статистики процент выигрыша
-    # average_score = TODO: посчитай на основе имеющейся статистики средний счет
+    games = stats["games_played"]
+    wins = stats["games_won"]
+    win_percentage = (wins / games * 100) if games else 0
+    average_score = (stats["total_score"] / wins) if wins else 0
     
     print("\n=== Статистика ===")
-    # print(f"Всего игр: {TODO: количество игр}")
-    # print(f"Побед: {TODO: количество побед} ({win_percentage:.1f}%)")
-    # print(f"Лучший счет: {TODO: выведи лучший счет}")
-    # TODO: выведи средний счет, если была хотя бы одна победа
+    print(f"Всего игр: {games}")
+    print(f"Побед: {wins} ({win_percentage:.1f}%)")
+    print(f"Лучший счет: {stats['best_score']}")
+    if wins > 0:
+        print(f"Средний счет: {average_score:.1f}")
 
 if __name__ == "__main__":
     main()
